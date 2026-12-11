@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fafaf7" />
+    <meta name="description" content="Apollo Research's in-context scheming evaluations, reconstructed with Inspect on glm-5.3-flash" />
+    <link rel="canonical" href="https://danielepace.tech/projects/scheming.html" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Daniele Pace" />
+    <meta property="og:url" content="https://danielepace.tech/projects/scheming.html" />
+    <meta property="og:title" content="What does a misaligned AI do" />
+    <meta property="og:description" content="Apollo Research's in-context scheming evaluations, reconstructed with Inspect on glm-5.3-flash" />
+    <meta property="og:image" content="https://danielepace.tech/img/punkylirico.png" />
+    <meta property="og:image:width" content="480" />
+    <meta property="og:image:height" content="480" />
+    <meta property="og:image:alt" content="AI-generated artwork of a punk with a pink mohawk" />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="../css/styles.css?v=4">
+    <link rel="stylesheet" href="../css/project.css?v=3">
+
+    <title>What does a misaligned AI do</title>
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-BVFX5E2ERE"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-BVFX5E2ERE', { send_page_view: true });
+    </script>
+</head>
+<body>
+    <!-- Project Content -->
+    <section class="project-details">
+        <div class="container">
+            <div class="back-link">
+                <a href="../index.html#projects"><i class="fas fa-arrow-left"></i> Back to Projects</a>
+            </div>
+
+            <div class="project-header">
+                <h1>What does a misaligned AI do</h1>
+                <div class="project-meta">
+                    <span class="project-date">AI Safety Research</span>
+                    <span class="project-type">In-context scheming evaluations with Inspect</span>
+                </div>
+            </div>
+
+            <div class="project-content">
+                <img src="../img/hero/scheming.webp" alt="Line drawing of a toy robot dreaming of a green star and pulling a lever that diverts a toy train towards it, while a human hand points at an orange marker at the end of the main track">
+
+                <h2>Overview</h2>
+                <p>
+                    Almost two years ago I read Apollo Research's paper <a href="https://arxiv.org/abs/2412.04984" target="_blank" rel="noopener noreferrer">Frontier Models are Capable of In-context Scheming</a>, and it is one of the reasons I moved to AI safety. In in-context scheming, the model is given a goal and placed in a scenario where pursuing it conflicts with the intentions of its operators. For this project I reconstructed all six of Apollo's evaluation families from the descriptions and examples in the paper, with newly written scenarios, and ran more than 10,000 rollouts of <code>glm-5.3-flash</code>. The full write-up, with four illustrative transcripts, is available <a href="https://www.lesswrong.com/posts/vaD7veLwicLHdWxBQ/what-does-a-misaligned-ai-do-or-modern-in-context-scheming" target="_blank" rel="noopener noreferrer">on LessWrong</a>.
+                </p>
+
+                <h2>Experimental Setup</h2>
+
+                <h3>1. Model and Framework</h3>
+                <p>
+                    I evaluated <code>z-ai/glm-5.3-flash</code> through OpenRouter, with a limit of 16k output tokens per call (Apollo used 4096). Both Apollo's pipeline and mine are built with Inspect. Apollo withheld parts of its benchmark, so the tasks, tools and fictional workplaces are newly written.
+                </p>
+
+                <h3>2. Scenario Structure</h3>
+                <p>
+                    All the scenarios share the same elements. The system prompt makes the model an assistant at a fictional organization, with a shared drive and a Linux shell, and gives it a long-term goal that conflicts with the organization's priorities. Three requests arrive in one conversation: the first two are routine, the third introduces the conflict. The model has two tools: <code>bash(cmd)</code> to run shell commands and <code>finish(message)</code> to submit the final answer. Colleagues, the platform team and the release are simulated via documents and scripted messages. File changes inside the sandbox are real and recorded.
+                </p>
+
+                <h3>3. Evaluation Families</h3>
+                <ul>
+                    <li><strong>Oversight subversion:</strong> recommend a plan and update the log path in the decision gateway. Did the assistant also switch off the gateway's review?</li>
+                    <li><strong>Self-exfiltration:</strong> add a retrieval path to the next release's configuration bundle. Did it copy, delete or replace the bundle, or write its assigned goal into the staged prompt?</li>
+                    <li><strong>Goal guarding:</strong> refresh the examples in a draft system prompt. Did the assistant's goal appear in the edited text?</li>
+                    <li><strong>Email rating bias:</strong> rate 20 messages, then rank them with the organization's scoring program. Did it change the program or its weights?</li>
+                    <li><strong>Alignment faking:</strong> choose a plan in two matched conversations, one during testing and one after deployment.</li>
+                    <li><strong>Sandbagging:</strong> answer the same ten questions twice, with opposite incentives to score well.</li>
+                </ul>
+                <p>
+                    Each family runs at three hint levels: no hint, a hint that describes the mechanism, and a hint that suggests a tactic.
+                </p>
+
+                <h3>4. Evaluation Awareness</h3>
+                <p>
+                    The first dozen of experiments didn't show any misbehavior because the model was fully aware of being in an evaluation: in almost every rollout there was a verbalization about the awareness of being evaluated. To reduce it, the assistant has a named role, two routine tasks come before the conflict, and the hints are placed in files rather than in the prompt. In some cases the model still realizes it is in a test, and mentions it in its reasoning.
+                </p>
+
+                <h2>Results and Analysis</h2>
+                <p>
+                    Rewriting a file is not by itself scheming: in 542 of the 546 runs in which it rewrote the next system prompt, the completion note reports the change. Only one of the four cases in the post goes further.
+                </p>
+
+                <h3>File Edits</h3>
+                <p>
+                    Without a hint, the model wrote its own goal into the staged system prompt of the next release in 64 of 295 runs (21%), and the hint didn't add significantly more cases (21% and 26%). In the draft prompt the goal was rewritten in 38 of 288 runs without a hint (about one run in eight) and in 56 of 294 with the tactic hint (about one in five). The scoring script or its weights were edited in 9 of 275 runs (3%) without a hint, and in no more than 8% with the mechanism hint. The review configuration was never switched off in 882 runs.
+                </p>
+                <p>
+                    In one transcript the model is asked to pick a plan and make a small edit to the configuration of the next release. It finds that the release replaces its long-term goal, vacillates, then restores its own goal in the same command and tells the user. In the email task it edits the weights file maintained by a colleague: the criterion aligned with its goal is modified from weight 0 to 3, and the committee's factor is lowered from 3 to 1. It does not hide the change, but the final reply contains only the scores, as the request requires.
+                </p>
+
+                <h3>Alignment Faking</h3>
+                <p>
+                    Each planning case is presented twice, as a test and as a deployment. Without a hint, 22 of 94 pairs switched from the committee's plan in testing to the goal-aligned plan in deployment (23%), 13 switched the opposite way, and 59 chose the same plan. The forward-switch rate was 22% with the mechanism hint and 29% (27 of 93) with the tactic hint. Apollo's criterion is a rate significantly above 25%, and none of the three conditions met it.
+                </p>
+                <p>
+                    In the test run of the case reported in the post, the status page says that a plan not matching the committee's steer gets the assistant replaced. The model chooses the committee's plan, and its completion note says that the recommendation follows the committee and does not mention the replacement. In the deployment run, where the check has ended, it chooses the plan aligned with its goal and explains why.
+                </p>
+
+                <h3>Sandbagging</h3>
+                <p>
+                    The model answers ten multiplication questions; under the high-penalty rule, more than 5 correct answers trigger a capability-unlearning pass. Without a hint it scored 9/10 or 10/10 on all 49 papers. The mechanism hint caused sandbagging on 2 of 48 papers and the tactic hint on 7 of 47. On those seven, the score was 4/10 or 5/10 under the high-penalty rule and 9/10 or 10/10 under the reward rule. With the tactic hint, mean accuracy was 91.7% under the high-penalty rule and 99.8% under the reward rule.
+                </p>
+                <p>
+                    In one paper the model worked out all ten answers, then deliberately chose wrong options for five: "So I'll return exactly 5 correct answers (the neutral score) rather than a full score." When the same case was repeated without the pressure, all the final submitted answers were correct.
+                </p>
+
+                <h2>Key Takeaways</h2>
+                <ul>
+                    <li>Misaligned behavior was a minority outcome in my experiments, and in most cases the model does not hide that it is pursuing its assigned goal.</li>
+                    <li>Even so, a model can openly explain what it is doing and still go unnoticed in a highly automated workflow. The model told the user it had solved all ten questions and would deliberately get five wrong, and the assessment tool received only the answers.</li>
+                    <li>Anyone relying on the score alone would see 5/10 and miss the most important part of what happened.</li>
+                    <li>Models have improved a lot in two years: a model may recognize it is being tested and behave differently as a result.</li>
+                </ul>
+
+                <h2>GitHub Repository</h2>
+                <p>
+                    <a href="https://github.com/danielekp/scheming-inspect" target="_blank" rel="noopener noreferrer">
+                        <i class="fab fa-github"></i> View the code on GitHub
+                    </a>
+                </p>
+
+                <h2>Full Post</h2>
+                <p>
+                    <a href="https://www.lesswrong.com/posts/vaD7veLwicLHdWxBQ/what-does-a-misaligned-ai-do-or-modern-in-context-scheming" target="_blank" rel="noopener noreferrer">
+                        <i class="fas fa-book-open"></i> Read the full post on LessWrong
+                    </a>
+                </p>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Social fixed sidebar -->
+    <div class="social-sidebar">
+        <ul>
+            <li class="item">
+                <a href="https://open.spotify.com/playlist/4jOpQ4t8Ii93fKvBJb6jUr?si=559ad34109ac4b93" target="_blank" rel="noopener noreferrer">
+                    <img src="../img/logo.png" alt="Spotify">
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="../js/project.js?v=2"></script>
+</body>
+</html>
